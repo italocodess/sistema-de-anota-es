@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sistema de Anotações</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 600px; margin: 30px auto; padding: 0 16px; background: #f4f6f8; color: #1c2a3a; }
+    h1 { color: #1c2a3a; }
+    form { display: flex; flex-direction: column; gap: 8px; margin-bottom: 24px; }
+    input, textarea { padding: 10px; border: 1px solid #b8c4d0; border-radius: 6px; font-size: 1rem; font-family: inherit; }
+    button { padding: 10px; border: none; border-radius: 6px; background: #1a9a9a; color: #fff; font-size: 1rem; cursor: pointer; }
+    button:hover { background: #147a7a; }
+    .anotacao { background: #fff; border-radius: 8px; padding: 14px; margin-bottom: 12px; box-shadow: 0 1px 4px rgba(0,0,0,.15); }
+    .anotacao h3 { margin: 0 0 6px; }
+    .anotacao p { margin: 0 0 10px; white-space: pre-wrap; }
+    .btn-excluir { background: #c0392b; padding: 6px 12px; font-size: .9rem; }
+    .btn-excluir:hover { background: #962d22; }
+    .vazio { text-align: center; color: #6b7a8a; font-style: italic; }
+  </style>
+</head>
+<body>
+  <h1>Minhas anotações</h1>
+
+  <form id="formulario">
+    <input id="titulo" placeholder="Título" required>
+    <textarea id="descricao" placeholder="Descrição" rows="3" required></textarea>
+    <button type="submit">Adicionar anotação</button>
+  </form>
+
+  <div id="lista"></div>
+
+  <script>
+    const CHAVE = "anotacoes";
+
+    // Lê o array salvo; se não existir nada, devolve um array vazio.
+    function obterAnotacoes() {
+      const dados = localStorage.getItem(CHAVE);
+      return dados ? JSON.parse(dados) : [];
+    }
+
+    // Converte o array em texto JSON e grava no localStorage.
+    function salvarAnotacoes(anotacoes) {
+      localStorage.setItem(CHAVE, JSON.stringify(anotacoes));
+    }
+
+    // Cadastra uma nova anotação (id único com Date.now()).
+    function adicionar(titulo, descricao) {
+      const anotacoes = obterAnotacoes();
+      anotacoes.push({ id: Date.now(), titulo, descricao });
+      salvarAnotacoes(anotacoes);
+      listar();
+    }
+
+    // Exclui uma anotação específica usando filter().
+    function excluir(id) {
+      const restantes = obterAnotacoes().filter(a => a.id !== id);
+      salvarAnotacoes(restantes);
+      listar();
+    }
+
+    // Desenha as anotações na tela (ou a mensagem de lista vazia).
+    function listar() {
+      const lista = document.querySelector("#lista");
+      lista.innerHTML = "";
+
+      const anotacoes = obterAnotacoes();
+
+      if (anotacoes.length === 0) {
+        const msg = document.createElement("p");
+        msg.className = "vazio";
+        msg.textContent = "Nenhuma anotação cadastrada.";
+        lista.appendChild(msg);
+        return;
+      }
+
+      anotacoes.forEach(a => {
+        const card = document.createElement("div");
+        card.className = "anotacao";
+
+        const titulo = document.createElement("h3");
+        titulo.textContent = a.titulo;
+
+        const descricao = document.createElement("p");
+        descricao.textContent = a.descricao;
+
+        const botao = document.createElement("button");
+        botao.className = "btn-excluir";
+        botao.textContent = "Excluir";
+        botao.addEventListener("click", () => excluir(a.id));
+
+        card.append(titulo, descricao, botao);
+        lista.appendChild(card);
+      });
+    }
+
+    // Captura o envio do formulário.
+    document.querySelector("#formulario").addEventListener("submit", evento => {
+      evento.preventDefault();
+      const campoTitulo = document.querySelector("#titulo");
+      const campoDescricao = document.querySelector("#descricao");
+
+      const titulo = campoTitulo.value.trim();
+      const descricao = campoDescricao.value.trim();
+      if (titulo === "" || descricao === "") return;
+
+      adicionar(titulo, descricao);
+      campoTitulo.value = "";
+      campoDescricao.value = "";
+      campoTitulo.focus();
+    });
+
+    // Ao abrir a página, mostra o que já estava salvo.
+    listar();
+  </script>
+</body>
+</html>
