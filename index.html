@@ -3,65 +3,378 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Sistema de Anotações</title>
+  <title>Web Storage — Etapas, Prática Guiada e Desafio</title>
   <style>
-    body { font-family: Arial, sans-serif; max-width: 600px; margin: 30px auto; padding: 0 16px; background: #f4f6f8; color: #1c2a3a; }
-    h1 { color: #1c2a3a; }
-    form { display: flex; flex-direction: column; gap: 8px; margin-bottom: 24px; }
-    input, textarea { padding: 10px; border: 1px solid #b8c4d0; border-radius: 6px; font-size: 1rem; font-family: inherit; }
-    button { padding: 10px; border: none; border-radius: 6px; background: #1a9a9a; color: #fff; font-size: 1rem; cursor: pointer; }
+    * { box-sizing: border-box; }
+    body { font-family: Arial, sans-serif; margin: 0; background: #f4f6f8; color: #1c2a3a; line-height: 1.5; }
+    header { background: #1c2a3a; color: #fff; padding: 20px 16px 12px; }
+    header h1 { margin: 0 0 4px; font-size: 1.5rem; }
+    header p { margin: 0 0 12px; color: #b8c4d0; }
+    nav { display: flex; flex-wrap: wrap; gap: 8px; }
+    nav a { color: #fff; background: #1a9a9a; padding: 6px 12px; border-radius: 6px; text-decoration: none; font-size: .9rem; }
+    nav a:hover { background: #147a7a; }
+    main { max-width: 860px; margin: 0 auto; padding: 16px; }
+    section { margin-bottom: 40px; }
+    h2 { border-bottom: 3px solid #1a9a9a; padding-bottom: 6px; }
+    .card { background: #fff; border-radius: 10px; padding: 16px; margin-bottom: 16px; box-shadow: 0 1px 4px rgba(0,0,0,.15); }
+    .card h3 { margin: 0 0 6px; color: #1a9a9a; }
+    .card p { margin: 0 0 10px; }
+    pre { background: #1c2a3a; color: #e6edf3; padding: 12px; border-radius: 8px; overflow-x: auto; font-size: .85rem; margin: 0 0 10px; }
+    .saida { background: #eef2f6; border-left: 4px solid #1a9a9a; padding: 8px 12px; border-radius: 4px; min-height: 38px; white-space: pre-wrap; font-family: Consolas, monospace; font-size: .85rem; margin-top: 10px; }
+    button { padding: 8px 14px; border: none; border-radius: 6px; background: #1a9a9a; color: #fff; font-size: .95rem; cursor: pointer; }
     button:hover { background: #147a7a; }
-    .anotacao { background: #fff; border-radius: 8px; padding: 14px; margin-bottom: 12px; box-shadow: 0 1px 4px rgba(0,0,0,.15); }
-    .anotacao h3 { margin: 0 0 6px; }
-    .anotacao p { margin: 0 0 10px; white-space: pre-wrap; }
-    .btn-excluir { background: #c0392b; padding: 6px 12px; font-size: .9rem; }
-    .btn-excluir:hover { background: #962d22; }
+    .perigo { background: #c0392b; }
+    .perigo:hover { background: #962d22; }
+    input, textarea { padding: 10px; border: 1px solid #b8c4d0; border-radius: 6px; font-size: 1rem; font-family: inherit; width: 100%; }
+    form, .linha { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+    .linha { flex-direction: row; }
+    .linha input { flex: 1; }
+    .item { background: #f9fafb; border: 1px solid #dde3ea; border-radius: 8px; padding: 12px; margin-bottom: 10px; }
+    .item h4 { margin: 0 0 4px; }
+    .item p { margin: 0 0 8px; white-space: pre-wrap; }
     .vazio { text-align: center; color: #6b7a8a; font-style: italic; }
+    .aviso { background: #fff7e6; border-left: 4px solid #d98a1a; padding: 8px 12px; border-radius: 4px; margin-bottom: 12px; font-size: .9rem; }
+    ul#listaTarefas { padding-left: 20px; }
+    table { width: 100%; border-collapse: collapse; font-size: .85rem; }
+    th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #dde3ea; word-break: break-all; }
+    th { background: #1c2a3a; color: #fff; }
+    #visualizador { position: sticky; bottom: 0; background: #fff; border-top: 3px solid #1a9a9a; padding: 8px 16px; max-height: 30vh; overflow: auto; }
+    #visualizador h3 { margin: 0 0 6px; font-size: .95rem; }
   </style>
 </head>
 <body>
-  <h1>Minhas anotações</h1>
+  <header>
+    <h1>Web Storage — Programação Web</h1>
+    <p>Etapas 1 a 7, Prática guiada (lista de tarefas) e Desafio (sistema de anotações)</p>
+    <nav>
+      <a href="#etapas">Etapas 1–7</a>
+      <a href="#session">sessionStorage</a>
+      <a href="#pratica">Prática guiada</a>
+      <a href="#desafio">Desafio</a>
+    </nav>
+  </header>
 
-  <form id="formulario">
-    <input id="titulo" placeholder="Título" required>
-    <textarea id="descricao" placeholder="Descrição" rows="3" required></textarea>
-    <button type="submit">Adicionar anotação</button>
-  </form>
+  <main>
+    <div class="aviso">
+      Todos os exemplos usam o <b>localStorage</b> desta página. O painel fixo no rodapé mostra, em tempo real,
+      o que está salvo (o mesmo que o DevTools mostra em F12 → Application → Local Storage).
+    </div>
 
-  <div id="lista"></div>
+    <!-- ===================== ETAPAS ===================== -->
+    <section id="etapas">
+      <h2>Etapas 1 a 7</h2>
+      <p>Cada bloco mostra o código da aula. Clique em <b>Executar</b> e veja a saída (o que apareceria no console).</p>
+      <div id="containerEtapas"></div>
+
+      <div class="card">
+        <h3>Etapa 4 (extra) — clear()</h3>
+        <p>Remove <b>todas</b> as chaves da origem atual, inclusive as anotações do Desafio. Use com cuidado!</p>
+        <pre>localStorage.clear();</pre>
+        <button class="perigo" id="btnClear">Executar clear()</button>
+      </div>
+    </section>
+
+    <!-- ===================== SESSION ===================== -->
+    <section id="session">
+      <h2>sessionStorage</h2>
+      <div id="containerSession"></div>
+      <p>Esses dados valem só para esta aba: feche a aba e eles somem. Ao atualizar a página, continuam.</p>
+    </section>
+
+    <!-- ===================== PRÁTICA GUIADA ===================== -->
+    <section id="pratica">
+      <h2>Prática guiada — lista de tarefas</h2>
+      <div class="card">
+        <div class="linha">
+          <input id="tarefa" placeholder="Digite uma tarefa">
+          <button onclick="adicionarTarefa()">Adicionar</button>
+        </div>
+        <ul id="listaTarefas"></ul>
+      </div>
+      <p>Obs.: no slide a função se chama <code>adicionar()</code> e a lista <code>#lista</code>. Aqui usei
+         <code>adicionarTarefa()</code> e <code>#listaTarefas</code> para não conflitar com o Desafio na mesma página.</p>
+    </section>
+
+    <!-- ===================== DESAFIO ===================== -->
+    <section id="desafio">
+      <h2>Desafio — sistema de anotações</h2>
+      <div class="card">
+        <form id="formulario">
+          <input id="titulo" placeholder="Título" required>
+          <textarea id="descricao" placeholder="Descrição" rows="3" required></textarea>
+          <button type="submit">Adicionar anotação</button>
+        </form>
+        <div id="listaAnotacoes"></div>
+      </div>
+    </section>
+  </main>
+
+  <div id="visualizador">
+    <h3>Conteúdo atual do localStorage</h3>
+    <div id="tabelaStorage"></div>
+  </div>
 
   <script>
-    const CHAVE = "anotacoes";
+    // ---------- Visualizador do localStorage ----------
+    function renderStorage() {
+      const alvo = document.querySelector("#tabelaStorage");
+      if (localStorage.length === 0) {
+        alvo.innerHTML = '<p class="vazio">localStorage vazio.</p>';
+        return;
+      }
+      const tabela = document.createElement("table");
+      const cab = tabela.insertRow();
+      ["Chave", "Valor (String)"].forEach(t => {
+        const th = document.createElement("th");
+        th.textContent = t;
+        cab.appendChild(th);
+      });
+      for (let i = 0; i < localStorage.length; i++) {
+        const chave = localStorage.key(i);
+        const linha = tabela.insertRow();
+        linha.insertCell().textContent = chave;
+        linha.insertCell().textContent = localStorage.getItem(chave);
+      }
+      alvo.innerHTML = "";
+      alvo.appendChild(tabela);
+    }
 
-    // Lê o array salvo; se não existir nada, devolve um array vazio.
-    function obterAnotacoes() {
-      const dados = localStorage.getItem(CHAVE);
+    // ---------- Executor dos exemplos (o código mostrado é o código executado) ----------
+    function executar(codigo, saida) {
+      saida.textContent = "";
+      const consoleFalso = {
+        log: (...args) => {
+          saida.textContent += args.map(a => typeof a === "string" ? a : JSON.stringify(a)).join(" ") + "\n";
+        }
+      };
+      try {
+        new Function("console", codigo)(consoleFalso);
+      } catch (erro) {
+        saida.textContent += "Erro: " + erro.name + " — " + erro.message + "\n";
+      }
+      if (saida.textContent === "") saida.textContent = "(sem saída no console)";
+      renderStorage();
+      listarTarefas();
+      listarAnotacoes();
+    }
+
+    function montarCards(lista, container) {
+      lista.forEach(e => {
+        const card = document.createElement("div");
+        card.className = "card";
+
+        const h3 = document.createElement("h3");
+        h3.textContent = e.titulo;
+        const p = document.createElement("p");
+        p.textContent = e.descricao;
+        const pre = document.createElement("pre");
+        pre.textContent = e.codigo;
+        const btn = document.createElement("button");
+        btn.textContent = "Executar";
+        const saida = document.createElement("div");
+        saida.className = "saida";
+        saida.textContent = "Clique em Executar para ver a saída.";
+
+        btn.addEventListener("click", () => executar(e.codigo, saida));
+        card.append(h3, p, pre, btn, saida);
+        container.appendChild(card);
+      });
+    }
+
+    const etapas = [
+      {
+        titulo: "Etapa 1 — salvar dados com setItem()",
+        descricao: "Sintaxe: localStorage.setItem(chave, valor). Até números e booleanos são guardados como texto.",
+        codigo:
+`localStorage.setItem("nome", "Ana");
+localStorage.setItem("idade", "20");
+localStorage.setItem("ativo", "true");
+console.log("Salvo: nome, idade e ativo");`
+      },
+      {
+        titulo: "Etapa 2 — recuperar dados com getItem()",
+        descricao: "Se a chave existir, retorna String. Se não existir, retorna null. (Execute a Etapa 1 antes.)",
+        codigo:
+`const nome = localStorage.getItem("nome");
+const idade = localStorage.getItem("idade");
+
+console.log(nome);  // "Ana"
+console.log(idade); // "20"
+
+const cidade = localStorage.getItem("cidade");
+
+if (cidade === null) {
+  console.log("Cidade não cadastrada");
+}`
+      },
+      {
+        titulo: "Etapa 3 — atualizar um valor",
+        descricao: "Não existe método de atualizar: setItem() substitui o valor da mesma chave.",
+        codigo:
+`localStorage.setItem("tema", "claro");
+console.log(localStorage.getItem("tema"));
+// claro
+
+// Atualizando a mesma chave
+localStorage.setItem("tema", "escuro");
+console.log(localStorage.getItem("tema"));
+// escuro`
+      },
+      {
+        titulo: "Etapa 4 — remover dados com removeItem()",
+        descricao: "Teste da aula: salve duas chaves, remova apenas uma e confira o que permaneceu.",
+        codigo:
+`localStorage.setItem("chaveA", "valor A");
+localStorage.setItem("chaveB", "valor B");
+
+localStorage.removeItem("chaveA");
+
+console.log("chaveA:", localStorage.getItem("chaveA")); // null
+console.log("chaveB:", localStorage.getItem("chaveB")); // "valor B"`
+      },
+      {
+        titulo: "Etapa 5 — converter com JSON.stringify()",
+        descricao: "Transforma um array ou objeto em string JSON para poder guardar no Storage.",
+        codigo:
+`const alunos = ["Ana", "Beto", "Caio"];
+
+const texto = JSON.stringify(alunos);
+console.log(texto);
+// ["Ana","Beto","Caio"]
+
+localStorage.setItem("alunos", texto);`
+      },
+      {
+        titulo: "Etapa 6 — recuperar com JSON.parse()",
+        descricao: "Reconstrói o array a partir da string JSON. Execute a Etapa 5 antes; sem a chave, JSON.parse(null) devolve null e o push() gera TypeError.",
+        codigo:
+`const texto = localStorage.getItem("alunos");
+
+const alunosRecuperados = JSON.parse(texto);
+console.log(alunosRecuperados[0]);
+// Ana
+
+alunosRecuperados.push("Duda");
+// Só mudou na memória: salve de novo com setItem().
+console.log(alunosRecuperados);`
+      },
+      {
+        titulo: "Etapa 7 — armazenar objetos",
+        descricao: "O objeto é recuperado com suas propriedades e pode ser manipulado normalmente.",
+        codigo:
+`const usuario = {
+  nome: "Ana",
+  email: "ana@email.com",
+  curso: "Informática"
+};
+
+localStorage.setItem(
+  "usuario", JSON.stringify(usuario)
+);
+
+const texto = localStorage.getItem("usuario");
+
+if (texto !== null) {
+  const usuarioSalvo = JSON.parse(texto);
+  console.log(usuarioSalvo.nome);
+  console.log(usuarioSalvo.email);
+}`
+      }
+    ];
+
+    const etapasSession = [
+      {
+        titulo: "sessionStorage — mesmos métodos, escopo da aba",
+        descricao: "Salvar, recuperar e remover usando sessionStorage.",
+        codigo:
+`// Salvar durante a sessão
+sessionStorage.setItem("etapa", "2");
+
+// Recuperar
+const etapa = sessionStorage.getItem("etapa");
+console.log(etapa); // "2"
+
+// Remover
+sessionStorage.removeItem("etapa");
+console.log(sessionStorage.getItem("etapa")); // null`
+      }
+    ];
+
+    montarCards(etapas, document.querySelector("#containerEtapas"));
+    montarCards(etapasSession, document.querySelector("#containerSession"));
+
+    document.querySelector("#btnClear").addEventListener("click", () => {
+      if (confirm("Isso apaga TODO o localStorage desta página (inclusive as anotações). Continuar?")) {
+        localStorage.clear();
+        renderStorage();
+        listarTarefas();
+        listarAnotacoes();
+      }
+    });
+
+    // ---------- Prática guiada: lista de tarefas ----------
+    function obterTarefas() {
+      const dados = localStorage.getItem("tarefas");
       return dados ? JSON.parse(dados) : [];
     }
 
-    // Converte o array em texto JSON e grava no localStorage.
-    function salvarAnotacoes(anotacoes) {
-      localStorage.setItem(CHAVE, JSON.stringify(anotacoes));
+    function adicionarTarefa() {
+      const campo = document.querySelector("#tarefa");
+      const tarefa = campo.value.trim();
+      if (tarefa === "") return;
+
+      const tarefas = obterTarefas();
+      tarefas.push(tarefa);
+      localStorage.setItem("tarefas", JSON.stringify(tarefas));
+      campo.value = "";
+      listarTarefas();
+      renderStorage();
     }
 
-    // Cadastra uma nova anotação (id único com Date.now()).
-    function adicionar(titulo, descricao) {
+    function listarTarefas() {
+      const lista = document.querySelector("#listaTarefas");
+      lista.innerHTML = "";
+
+      obterTarefas().forEach(tarefa => {
+        const item = document.createElement("li");
+        item.textContent = tarefa;
+        lista.appendChild(item);
+      });
+    }
+
+    document.querySelector("#tarefa").addEventListener("keydown", e => {
+      if (e.key === "Enter") adicionarTarefa();
+    });
+
+    // ---------- Desafio: sistema de anotações ----------
+    const CHAVE_ANOTACOES = "anotacoes";
+
+    function obterAnotacoes() {
+      const dados = localStorage.getItem(CHAVE_ANOTACOES);
+      return dados ? JSON.parse(dados) : [];
+    }
+
+    function salvarAnotacoes(anotacoes) {
+      localStorage.setItem(CHAVE_ANOTACOES, JSON.stringify(anotacoes));
+    }
+
+    function adicionarAnotacao(titulo, descricao) {
       const anotacoes = obterAnotacoes();
       anotacoes.push({ id: Date.now(), titulo, descricao });
       salvarAnotacoes(anotacoes);
-      listar();
+      listarAnotacoes();
+      renderStorage();
     }
 
-    // Exclui uma anotação específica usando filter().
-    function excluir(id) {
+    function excluirAnotacao(id) {
       const restantes = obterAnotacoes().filter(a => a.id !== id);
       salvarAnotacoes(restantes);
-      listar();
+      listarAnotacoes();
+      renderStorage();
     }
 
-    // Desenha as anotações na tela (ou a mensagem de lista vazia).
-    function listar() {
-      const lista = document.querySelector("#lista");
+    function listarAnotacoes() {
+      const lista = document.querySelector("#listaAnotacoes");
       lista.innerHTML = "";
 
       const anotacoes = obterAnotacoes();
@@ -75,26 +388,23 @@
       }
 
       anotacoes.forEach(a => {
-        const card = document.createElement("div");
-        card.className = "anotacao";
+        const item = document.createElement("div");
+        item.className = "item";
 
-        const titulo = document.createElement("h3");
+        const titulo = document.createElement("h4");
         titulo.textContent = a.titulo;
-
         const descricao = document.createElement("p");
         descricao.textContent = a.descricao;
-
         const botao = document.createElement("button");
-        botao.className = "btn-excluir";
+        botao.className = "perigo";
         botao.textContent = "Excluir";
-        botao.addEventListener("click", () => excluir(a.id));
+        botao.addEventListener("click", () => excluirAnotacao(a.id));
 
-        card.append(titulo, descricao, botao);
-        lista.appendChild(card);
+        item.append(titulo, descricao, botao);
+        lista.appendChild(item);
       });
     }
 
-    // Captura o envio do formulário.
     document.querySelector("#formulario").addEventListener("submit", evento => {
       evento.preventDefault();
       const campoTitulo = document.querySelector("#titulo");
@@ -104,14 +414,16 @@
       const descricao = campoDescricao.value.trim();
       if (titulo === "" || descricao === "") return;
 
-      adicionar(titulo, descricao);
+      adicionarAnotacao(titulo, descricao);
       campoTitulo.value = "";
       campoDescricao.value = "";
       campoTitulo.focus();
     });
 
-    // Ao abrir a página, mostra o que já estava salvo.
-    listar();
+    // ---------- Ao abrir a página ----------
+    listarTarefas();
+    listarAnotacoes();
+    renderStorage();
   </script>
 </body>
 </html>
